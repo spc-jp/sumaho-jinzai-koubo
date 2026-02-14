@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>スマホ人材工房 - AI組織診断アプリ</title>
+    <!-- Tailwind CSS (Utility classes) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Markdown Parser (marked) for AI response formatting if needed -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+        }
+
+        /* カスタムアニメーション */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin 3s linear infinite;
+        }
+
+        /* スマホモックアップのCSS実装 */
+        .phone-mockup {
+            border: 14px solid #1e293b; /* Slate 800 - ベゼル色 */
+            border-radius: 2.5rem;
+            overflow: hidden;
+            position: relative;
+            z-index: 10;
+            background-color: white;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.25),
+                0 0 0 2px #334155; /* 外側の薄い枠 */
+            aspect-ratio: 9 / 19.5;
+            max-width: 320px;
+            margin: 0 auto;
+            transition: all 0.3s ease;
+        }
+
+        /* ノッチ（カメラ部分） */
+        .phone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50%;
+            height: 24px;
+            background-color: #1e293b;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+            z-index: 20;
+        }
+
+        /* スクロールバー非表示（見た目重視） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* ラジオボタンのカスタマイズ */
+        .radio-card:checked + div {
+            border-color: #2563eb; /* Blue 600 */
+            background-color: #eff6ff; /* Blue 50 */
+            color: #1e40af; /* Blue 800 */
+        }
+        
+        .radio-dot {
+            transition: all 0.2s;
+        }
+        .radio-card:checked + div .radio-dot {
+            transform: scale(1);
+        }
+        
+        /* ローディングアニメーション */
+        .typing-indicator span {
+            animation: blink 1.4s infinite both;
+            height: 6px;
+            width: 6px;
+            background-color: #3b82f6;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 1px;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes blink {
+            0% { opacity: 0.2; transform: scale(0.8); }
+            20% { opacity: 1; transform: scale(1.1); }
+            100% { opacity: 0.2; transform: scale(0.8); }
+        }
+    </style>
+</head>
+<body class="text-slate-700 min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-600 text-white p-1.5 rounded-lg">
+                    <i data-lucide="bot" class="w-5 h-5"></i>
+                </div>
+                <h1 class="text-xl font-bold text-slate-800 tracking-tight flex items-baseline">
+                    スマホ<span class="text-3xl text-blue-600 mx-0.5">人材</span>工房
+                </h1>
+            </div>
+            <span class="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded border border-blue-100">AI Powered</span>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow w-full max-w-6xl mx-auto px-4 py-8 md:py-12">
+        <div class="flex flex-col md:flex-row gap-12 lg:gap-20 items-start">
+            
+            <!-- 左カラム：診断フォーム -->
+            <div class="w-full md:w-1/2 md:sticky md:top-24 space-y-8">
+                
+                <div class="space-y-2">
+                    <h2 class="text-2xl md:text-3xl font-bold text-slate-900 leading-tight">
+                        AIが組織課題を<br>瞬時に分析
+                    </h2>
+                    <p class="text-slate-500">現状の課題を選択してください。AIコンサルタントが最適な改善プランを提案します。</p>
+                </div>
+
+                <form id="diagnosisForm" class="space-y-6" onsubmit="return false;">
+                    
+                    <!-- Question 1 -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <p class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">Q1</span>
+                            採用で応募が少なくて困っている
+                        </p>
+                        <div class="flex gap-4">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="q1" value="はい" class="radio-card hidden" required>
+                                <div class="border-2 border-slate-200 rounded-lg py-3 px-4 text-center font-medium hover:border-blue-300 transition-colors relative">
+                                    YES
+                                    <div class="radio-dot absolute top-2 right-2 w-2 h-2 bg-blue-600 rounded-full transform scale-0"></div>
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="q1" value="いいえ" class="radio-card hidden">
+                                <div class="border-2 border-slate-200 rounded-lg py-3 px-4 text-center font-medium hover:border-slate-300 transition-colors relative">
+                                    NO
+                                    <div class="radio-dot absolute top-2 right-2 w-2 h-2 bg-slate-400 rounded-full transform scale-0"></div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Question 2 -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <p class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">Q2</span>
+                            採用しても人材がなかなか育たない
+                        </p>
+                        <div class="flex gap-4">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="q2" value="はい" class="radio-card hidden" required>
+                                <div class="border-2 border-slate-200 rounded-lg py-3 px-4 text-center font-medium hover:border-blue-300 transition-colors relative">
+                                    YES
+                                    <div class="radio-dot absolute top-2 right-2 w-2 h-2 bg-blue-600 rounded-full transform scale-0"></div>
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="q2" value="いいえ" class="radio-card hidden">
+                                <div class="border-2 border-slate-200 rounded-lg py-3 px-4 text-center font-medium hover:border-slate-300 transition-colors relative">
+                                    NO
+                                    <div class="radio-dot absolute top-2 right-2 w-2 h-2 bg-slate-400 rounded-full transform scale-0"></div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Question 3 -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <p class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs">Q3</span>
+                            社員の定着率が悪く、すぐ辞める
+                        </p>
+                        <div class="flex gap-4">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="q3" value="はい" class="radio-card hidden" required>
+                                <div class="border-2 border-slate-200 rounded-lg py-3 px-4 text-center font-medium hover:border-blue-300 transition-colors relative">
+                                    YES
+                                    <div class="radio-dot absolute top-2 right-2 w-2 h-2 bg-blue-600 rounded-full transform scale-0"></div>
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="q3" value="いいえ" class="radio-card hidden">
+                                <div class="border-2 border-slate-200 rounded-lg py-3 px-4 text-center font-medium hover:border-slate-300 transition-colors relative">
+                                    NO
+                                    <div class="radio-dot absolute top-2 right-2 w-2 h-2 bg-slate-400 rounded-full transform scale-0"></div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Button -->
+                    <button id="diagnoseBtn" type="button" onclick="diagnoseWithAI()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl shadow-lg shadow-blue-600/20 transform transition active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>AIに診断させる</span>
+                    </button>
+                    <p class="text-xs text-center text-slate-400">※ Google Gemini APIを使用しています</p>
+                    
+                </form>
+            </div>
+
+            <!-- 右カラム：スマホモック -->
+            <div class="w-full md:w-1/2 flex items-center justify-center bg-slate-100/50 md:bg-transparent rounded-3xl py-8 md:py-0">
+                <div class="phone-mockup">
+                    <div class="phone-notch"></div>
+                    
+                    <!-- ステータスバー風 -->
+                    <div class="h-8 bg-white w-full absolute top-0 z-10 flex justify-between px-6 items-center pt-1">
+                        <span class="text-[10px] font-bold text-slate-800">12:00</span>
+                        <div class="flex gap-1">
+                            <div class="w-3 h-3 bg-slate-800 rounded-full opacity-20"></div>
+                            <div class="w-3 h-3 bg-slate-800 rounded-full opacity-20"></div>
+                        </div>
+                    </div>
+
+                    <!-- 画面コンテンツ -->
+                    <div id="screenContent" class="h-full w-full bg-white overflow-y-auto no-scrollbar pt-12 pb-8 px-5 relative">
+                        
+                        <!-- 診断前：プレースホルダー -->
+                        <div id="placeholder" class="h-full flex flex-col items-center justify-center text-center space-y-4 animate-fade-in">
+                            <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-2">
+                                <i data-lucide="bot-message-square" class="w-10 h-10 text-slate-300"></i>
+                            </div>
+                            <h3 class="text-slate-400 font-bold">AI待機中...</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed px-4">
+                                左のフォームに回答すると<br>AIが独自のアドバイスを生成します
+                            </p>
+                        </div>
+
+                        <!-- 診断中：ローディング -->
+                        <div id="loading" class="hidden h-full flex flex-col items-center justify-center text-center space-y-6 animate-fade-in">
+                            <div class="relative">
+                                <div class="w-16 h-16 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i data-lucide="brain-circuit" class="w-6 h-6 text-blue-600"></i>
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <h3 class="text-slate-800 font-bold">AIが分析中</h3>
+                                <div class="typing-indicator">
+                                    <span></span><span></span><span></span>
+                                </div>
+                                <p class="text-xs text-slate-400">最適なプランを構築しています...</p>
+                            </div>
+                        </div>
+
+                        <!-- 診断後：結果表示 -->
+                        <div id="result" class="hidden h-full flex flex-col">
+                            <!-- ヘッダー画像風エリア -->
+                            <div class="bg-gradient-to-br from-blue-600 to-indigo-700 -mx-5 -mt-12 pt-16 pb-8 px-5 text-white mb-6 rounded-b-[2rem] shadow-sm relative overflow-hidden">
+                                <div class="absolute top-0 right-0 p-4 opacity-10">
+                                    <i data-lucide="circuit-board" class="w-24 h-24"></i>
+                                </div>
+                                <p class="text-xs font-medium opacity-80 mb-1 flex items-center gap-1">
+                                    <i data-lucide="sparkles" class="w-3 h-3"></i> AI Diagnosis
+                                </p>
+                                <h2 id="resultTitle" class="text-xl font-bold leading-tight"></h2>
+                            </div>
+
+                            <!-- 結果本文 -->
+                            <div class="space-y-6 flex-grow">
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">分析レポート</h4>
+                                    <p id="resultDesc" class="text-sm text-slate-700 leading-relaxed"></p>
+                                </div>
+
+                                <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-100">
+                                    <h4 class="text-sm font-bold text-indigo-800 mb-3 flex items-center gap-2">
+                                        <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                                        AIからの提言
+                                    </h4>
+                                    <ul id="resultAdvice" class="space-y-3">
+                                        <!-- JSで生成 -->
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <!-- フッターアクション -->
+                            <div class="mt-8 pt-4 border-t border-slate-100 flex flex-col gap-3">
+                                <button onclick="copyResult(this)" class="w-full py-3 bg-slate-900 text-white text-xs font-bold rounded-full flex items-center justify-center gap-2 hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/10">
+                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                    <span>診断結果をコピー</span>
+                                </button>
+                                <button onclick="resetDiagnosis()" class="text-xs text-slate-400 hover:text-slate-600 underline text-center py-2">
+                                    もう一度診断する
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    <!-- ホームバー -->
+                    <div class="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-1/3 h-1 bg-slate-900 rounded-full opacity-20"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- トースト通知用コンテナ -->
+    <div id="toast-container" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 w-max max-w-[90vw]"></div>
+
+    <footer class="bg-slate-50 border-t border-slate-200 mt-auto py-8">
+        <div class="max-w-6xl mx-auto px-4 text-center text-slate-400 text-sm">
+            &copy; 2024 Smartphone Talent Studio AI. All rights reserved.
+        </div>
+    </footer>
+
+    <!-- ロジック -->
+    <script>
+        // アイコンの初期化
+        lucide.createIcons();
+        
+        // Gemini API Configuration
+        const apiKey = ""; // API Key is injected by the environment
+        const model = "gemini-2.5-flash-preview-09-2025";
+
+        async function callGeminiAPI(userPrompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            
+            const systemPrompt = `
+                あなたはプロの人事コンサルタントです。
+                ユーザーから提供される「企業の採用・育成・定着」に関する現状の回答（はい/いいえ）をもとに、
+                その企業の「組織タイプ名（キャッチーに）」、「現状分析（150文字程度）」、「具体的な3つのアクションプラン」を診断してください。
+                
+                出力は以下のJSON形式のみで行ってください。Markdownのコードブロックは含めないでください。
+                {
+                    "title": "ここにタイプ名",
+                    "desc": "ここに現状分析",
+                    "advice": ["アクション1", "アクション2", "アクション3"]
+                }
+            `;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: userPrompt }]
+                }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`API Error: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            const text = data.candidates[0].content.parts[0].text;
+            return JSON.parse(text);
+        }
+
+        // トースト通知機能
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            // 色の設定
+            let bgClass = 'bg-slate-800';
+            if (type === 'success') bgClass = 'bg-green-600';
+            if (type === 'error') bgClass = 'bg-red-600';
+            
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 transform transition-all duration-300 translate-y-10 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info'}" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            // アニメーション
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+            });
+            
+            // 自動消去
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        container.removeChild(toast);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        async function diagnoseWithAI() {
+            // UI参照
+            const btn = document.getElementById('diagnoseBtn');
+            const placeholder = document.getElementById('placeholder');
+            const loading = document.getElementById('loading');
+            const resultArea = document.getElementById('result');
+            
+            // 入力値の取得
+            const form = document.getElementById('diagnosisForm');
+            const q1 = form.q1.value; // 採用
+            const q2 = form.q2.value; // 育成
+            const q3 = form.q3.value; // 定着
+
+            if (!q1 && !q2 && !q3) {
+                showToast("少なくとも1つの質問に回答してください", "error");
+                return;
+            }
+            
+            // UI状態の更新（ローディング開始）
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> 分析中...';
+            lucide.createIcons();
+            
+            placeholder.classList.add('hidden');
+            resultArea.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            try {
+                // プロンプト作成
+                const prompt = `
+                    以下の回答パターンに基づいて診断してください：
+                    Q1. 採用で応募が少なくて困っている: ${q1 || "未回答"}
+                    Q2. 採用しても人材がなかなか育たない: ${q2 || "未回答"}
+                    Q3. 社員の定着率が悪く、すぐ辞める: ${q3 || "未回答"}
+                `;
+
+                // API呼び出し（リトライロジック付き）
+                const resultData = await retryOperation(() => callGeminiAPI(prompt));
+
+                // 結果の表示
+                displayResult(resultData);
+
+            } catch (error) {
+                console.error(error);
+                showToast("AI診断中にエラーが発生しました。再試行してください。", "error");
+                resetDiagnosis();
+            }
+        }
+
+        function displayResult(data) {
+            const loading = document.getElementById('loading');
+            const resultArea = document.getElementById('result');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultDesc = document.getElementById('resultDesc');
+            const resultAdvice = document.getElementById('resultAdvice');
+            const btn = document.getElementById('diagnoseBtn');
+
+            // データの注入
+            resultTitle.textContent = data.title;
+            resultDesc.textContent = data.desc;
+            
+            // アドバイスリストの生成
+            resultAdvice.innerHTML = '';
+            data.advice.forEach(text => {
+                const li = document.createElement('li');
+                li.className = "flex items-start gap-2 text-xs text-slate-700";
+                li.innerHTML = `<span class="text-indigo-500 mt-0.5 min-w-[12px]">✔</span><span>${text}</span>`;
+                resultAdvice.appendChild(li);
+            });
+
+            // 表示切り替え
+            loading.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+            resultArea.classList.add('animate-fade-in');
+
+            // ボタンの状態を戻す
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="sparkles" class="w-5 h-5"></i> <span>再診断する</span>';
+            lucide.createIcons();
+        }
+
+        function resetDiagnosis() {
+            document.getElementById('placeholder').classList.remove('hidden');
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('result').classList.add('hidden');
+            
+            const btn = document.getElementById('diagnoseBtn');
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="sparkles" class="w-5 h-5"></i> <span>AIに診断させる</span>';
+            lucide.createIcons();
+        }
+
+        async function copyResult(btnElement) {
+            const title = document.getElementById('resultTitle').textContent;
+            const desc = document.getElementById('resultDesc').textContent;
+            const adviceItems = document.querySelectorAll('#resultAdvice li span:last-child');
+            
+            let textToCopy = `【診断結果】${title}\n\n`;
+            textToCopy += `■分析\n${desc}\n\n`;
+            textToCopy += `■AIからの提言\n`;
+            
+            adviceItems.forEach((item, index) => {
+                textToCopy += `${index + 1}. ${item.textContent}\n`;
+            });
+            textToCopy += `\n#スマホ人材工房AI`;
+
+            let success = false;
+
+            // 1. Try navigator.clipboard first (Modern)
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(textToCopy);
+                    success = true;
+                } catch (err) {
+                    console.warn('Clipboard API failed, falling back to execCommand', err);
+                }
+            }
+
+            // 2. Fallback to execCommand (Legacy/Iframe compatible)
+            if (!success) {
+                try {
+                    const textArea = document.createElement("textarea");
+                    textArea.value = textToCopy;
+                    
+                    // 画面外ではなく、透明にして配置（フォーカスを確実にするため）
+                    textArea.style.position = "fixed";
+                    textArea.style.left = "-9999px";
+                    textArea.style.top = "0";
+                    
+                    document.body.appendChild(textArea);
+                    textArea.focus();
+                    textArea.select();
+                    
+                    // モバイル対応: 選択範囲を明示
+                    textArea.setSelectionRange(0, 99999);
+                    
+                    success = document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                } catch (err) {
+                    console.error('execCommand failed', err);
+                }
+            }
+
+            if (success) {
+                showToast('クリップボードにコピーしました', 'success');
+                
+                // 成功時のボタンフィードバック
+                const originalContent = btnElement.innerHTML;
+                const originalClasses = btnElement.className;
+                
+                btnElement.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>コピー完了</span>';
+                btnElement.classList.remove('bg-slate-900', 'hover:bg-slate-800');
+                btnElement.classList.add('bg-green-600', 'hover:bg-green-700');
+                lucide.createIcons();
+                
+                setTimeout(() => {
+                    btnElement.innerHTML = originalContent;
+                    btnElement.className = originalClasses;
+                    lucide.createIcons();
+                }, 2000);
+            } else {
+                showToast('コピーに失敗しました。手動でコピーしてください。', 'error');
+            }
+        }
+
+        // リトライロジック (Exponential Backoff)
+        async function retryOperation(operation, maxRetries = 3, delay = 1000) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    return await operation();
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
